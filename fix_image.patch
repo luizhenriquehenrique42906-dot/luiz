@@ -1,0 +1,79 @@
+--- server.ts
++++ server.ts
+@@ -462,8 +462,11 @@
+           console.log(`Optimized Prompt with ${optModel}:`, finalPrompt);
+           break;
+         }
+       } catch (optErr: any) {
+-        console.warn(  let b64Data: string | undefined = undefined;
+-  try {
+-    console.log(`Attempting image generation with model: imagen-3.0-generate-002`);
+-    const response = await ai.models.generateImages({
+-      model: 'imagen-3.0-generate-002',
+-      prompt: finalPrompt,
+-      config: {
+-        numberOfImages: 1,
+-        aspectRatio: aspect as any,
+-        outputMimeType: "image/jpeg",
+-      }
+-    });
+-
+-    if (response.generatedImages && response.generatedImages.length > 0) {
+-      const generatedImage = response.generatedImages[0];
+-      if (generatedImage.image?.imageBytes) {
+-        b64Data = generatedImage.image.imageBytes;
+-        console.log(`Successfully generated image using imagen-3.0-generate-002`);
+-      }
+-    }
+-
+-    if (b64Data) {
+-      return res.json({
+-        imageUrl: `data:image/jpeg;base64,${b64Data}`,
+-        prompt: prompt,
+-        enhancedPrompt: finalPrompt,
+-        isSimulated: false
+-      });
+-    } else {
+-      throw new Error("Nenhuma imagem base64 encontrada na resposta de qualquer modelo Gemini.");
+-    }
+-  } catch (error: any) {
+-    console.warn("Gemini image generation failed, falling back to pollinations.ai (FLUX engine):", error.message);mini image generation failed, falling back to pollinations.ai (FLUX engine):", error.message);
++        console.warn(`Could not optimize prompt using ${optModel}:`, optErr.message || optErr);
++      }
++    }
++  }
++
++  let b64Data: string | undefined = undefined;
++
++  try {
++    console.log(`Attempting image generation with model: imagen-3.0-generate-002`);
++    const response = await ai.models.generateImages({
++      model: 'imagen-3.0-generate-002',
++      prompt: finalPrompt,
++      config: {
++        numberOfImages: 1,
++        aspectRatio: aspect as any,
++        outputMimeType: "image/jpeg",
++      }
++    });
++
++    if (response.generatedImages && response.generatedImages.length > 0) {
++      const generatedImage = response.generatedImages[0];
++      if (generatedImage.image?.imageBytes) {
++        b64Data = generatedImage.image.imageBytes;
++        console.log(`Successfully generated image using imagen-3.0-generate-002`);
++      }
++    }
++
++    if (b64Data) {
++      return res.json({
++        imageUrl: `data:image/jpeg;base64,${b64Data}`,
++        prompt: prompt,
++        enhancedPrompt: finalPrompt,
++        isSimulated: false
++      });
++    } else {
++      throw new Error("Nenhuma imagem base64 encontrada na resposta de qualquer modelo Gemini.");
++    }
++  } catch (error: any) {
++    console.warn("Gemini image generation failed, falling back to pollinations.ai (FLUX engine):", error.message);

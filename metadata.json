@@ -1,0 +1,8 @@
+{
+  "name": "Gemini Advanced",
+  "description": "A fully functional clone of Google Gemini, featuring chat, document analysis, image generation, and video creation.",
+  "requestFramePermissions": ["microphone", "camera"],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

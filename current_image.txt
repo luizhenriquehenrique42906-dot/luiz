@@ -1,0 +1,113 @@
+// 3. Image Generation with Imagen 3
+app.post("/api/generate-image", async (req, res) => {
+  const { prompt, aspectRatio, imageSize } = req.body;
+
+  const aspect = aspectRatio || "1:1";
+  const size = imageSize || "1K";
+
+  // Match keyword helper
+  const getKeywordCategory = (p: string) => {
+    const low = p.toLowerCase();
+    if (low.includes("space") || low.includes("galáxia") || low.includes("astronaut") || low.includes("universo")) return "space";
+    if (low.includes("city") || low.includes("cidade") || low.includes("prédio") || low.includes("skyline") || low.includes("cyberpunk")) return "city";
+    if (low.includes("nature") || low.includes("floresta") || low.includes("ocean") || low.includes("rio") || low.includes("árvore")) return "nature";
+    if (low.includes("robot") || low.includes("tech") || low.includes("computador") || low.includes("futurista")) return "tech";
+    if (low.includes("cat") || low.includes("dog") || low.includes("gato") || low.includes("cachorro") || low.includes("leão") || low.includes("animal")) return "animal";
+    if (low.includes("abstract") || low.includes("abstrato") || low.includes("arte") || low.includes("pintura")) return "abstract";
+    return "default";
+  };
+
+  if (!ai) {
+    return res.status(503).json({
+      error: "API Key não configurada. Configure sua API key para gerar imagens."
+    });
+  }
+
+  try {
+    const modelsToTry = [
+      'gemini-3.1-flash-image',
+      'gemini-3-pro-image',
+      'gemini-2.5-flash-image',
+      'gemini-3.1-flash-image-preview',
+      'gemini-3-pro-image-preview',
+      'gemini-3.1-flash-lite-image'
+    ];
+
+    let successResponse = null;
+    let lastError = null;
+
+    for (const model of modelsToTry) {
+      try {
+        console.log(`Attempting image generation using model: ${model}`);
+        const generateContentParams: any = {
+          model: model,
+          contents: {
+            parts: [{ text: prompt }]
+          },
+          config: {
+            imageConfig: {
+              aspectRatio: aspect,
+              imageSize: size
+            }
+          }
+        };
+
+        if (model !== 'gemini-3.1-flash-lite-image') {
+          generateContentParams.tools = [
+            {
+              googleSearch: {
+                searchTypes: {
+                  webSearch: {},
+                  ...(model === 'gemini-3.1-flash-image' && { imageSearch: {} })
+                }
+              }
+            }
+          ];
+        }
+
+        const response = await ai.models.generateContent(generateContentParams);
+        successResponse = response;
+        break;
+      } catch (err: any) {
+        console.warn(`Model ${model} failed for image gen:`, err.message || err);
+        lastError = err;
+      }
+    }
+
+    if (!successResponse) {
+      throw lastError || new Error("All image models failed.");
+    }
+
+    let b64Data: string | null = null;
+    if (successResponse.candidates && successResponse.candidates[0]?.content?.parts) {
+      for (const part of successResponse.candidates[0].content.parts) {
+        if (part.inlineData) {
+          b64Data = part.inlineData.data;
+          break;
+        }
+      }
+    }
+
+    if (b64Data) {
+      res.json({
+        imageUrl: `data:image/png;base64,${b64Data}`,
+        prompt: prompt,
+        isSimulated: false
+      });
+    } else {
+      throw new Error("Nenhuma imagem base64 encontrada na resposta do modelo.");
+    }
+  } catch (error: any) {
+    console.warn("Real image generation failed:", error.message);
+    
+    let errorMessage = error.message || "Failed to generate image";
+    if (errorMessage.includes("quota") || errorMessage.includes("429")) {
+      errorMessage = "O limite de requisições da API foi atingido. Por favor, aguarde alguns instantes e tente novamente.";
+    }
+    
+    res.status(500).json({
+      error: errorMessage
+    });
+  }
+});
+
